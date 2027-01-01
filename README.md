@@ -30,6 +30,8 @@ This firmware runs on a Raspberry Pi Pico and controls 3 servos and 3 sound modu
 | blue, flashing | faulty signal |
 | yellow, white, blue | identification by `~MLLIDENT 1` |
 | red, short flashes | flash can't be used or the last write failed |
+| green, two flashes | servo selection accepted |
+| orange, two flashes | command rejected by the jump check, at most once per second |
 | blue to red | setup of a servo: lowest to highest value, blinking near the end of the range |
 
 ### Servo setup
@@ -48,6 +50,14 @@ The setup is done with LED values of the servo channel:
 
 The last position is used as upper limit. If the limits are set from high to low, they are ignored and the previous limits are kept.
 
+**Jump check** (protection against signals which aren't meant for a servo, for example a heartbeat LED):
+
+- 225 / 230 / 235 are only accepted directly after the value 0.
+- 240 is only accepted directly after the selection value of the selected servo, with a jump of at least 5.
+- Don't send 0 before 245, 250 or 254, because 0 leaves the setup.
+
+An accepted selection is shown by two green flashes, a rejected command by two orange flashes. For older servo configurators which don't send the 0 there is the variant `Pico2x3-Tiny-nocheck` without this check. It shows the green flashes only.
+
 ### Serial commands (USB, 115200 baud)
 
 | Command | Function |
@@ -63,11 +73,14 @@ Log output: press the button shortly to select the log, long to switch it off. I
 The project is built with [PlatformIO](https://platformio.org). The UF2 file is copied to the folder `firmware`:
 
     pio run -e Pico2x3-Tiny
+    pio run -e Pico2x3-Tiny-nocheck    # without jump check
 
 Press BOOTSEL while connecting the Pico and copy the UF2 file to the drive `RPI-RP2`. The stored configuration is kept.
 
 ### What's new in 1.3
 
+- Servos: protection against signals like a heartbeat LED (MLLServoConfigurator 1.4.0, jump check). Servo configurators have to send 0 before the selection, otherwise use the variant `-nocheck`.
+- The status LED shows whether a servo selection was accepted or a command was rejected.
 - The sound commands are processed by `loop1()`. Core 1 is stopped while the flash is written, before a crash was possible.
 - Sound commands aren't lost any longer if the log is enabled.
 - Servos: the stored maximum speed is used after a restart. Unusable limits aren't stored any longer. A value isn't ignored any longer after an interrupted movement.
@@ -108,6 +121,8 @@ Diese Firmware läuft auf einem Raspberry Pi Pico und steuert 3 Servos und 3 Sou
 | blau, blinkend | fehlerhaftes Signal |
 | gelb, weiß, blau | Identifizierung mit `~MLLIDENT 1` |
 | rot, kurze Blitze | Flash nicht nutzbar oder letzter Schreibvorgang fehlgeschlagen |
+| grün, zweimal blitzen | Servo-Auswahl angenommen |
+| orange, zweimal blitzen | Befehl von der Sprungprüfung abgewiesen, höchstens einmal je Sekunde |
 | blau bis rot | Einrichten eines Servos: niedrigster bis höchster Wert, nahe den Enden blinkend |
 
 ### Servos einrichten
@@ -126,6 +141,14 @@ Eingerichtet wird mit LED-Werten auf dem Kanal des Servos:
 
 Die letzte Position gilt als oberer Grenzwert. Wird von oben nach unten eingestellt, werden die Werte verworfen und die bisherigen Grenzwerte bleiben erhalten.
 
+**Sprungprüfung** (Schutz vor Signalen, die nicht für einen Servo bestimmt sind, zum Beispiel eine Heartbeat-LED):
+
+- 225 / 230 / 235 gelten nur direkt nach dem Wert 0.
+- 240 gilt nur direkt nach dem Auswahlwert des gewählten Servos, mit einem Sprung um mindestens 5.
+- Vor 245, 250 oder 254 keine 0 senden, denn 0 beendet das Einrichten.
+
+Eine angenommene Auswahl zeigt die Status-LED durch zweimaliges grünes Blitzen, einen abgewiesenen Befehl durch zweimaliges oranges Blitzen. Für ältere Servo Konfiguratoren, die die 0 nicht senden, gibt es die Variante `Pico2x3-Tiny-nocheck` ohne diese Prüfung. Sie blitzt nur grün.
+
 ### Serielle Kommandos (USB, 115200 Baud)
 
 | Kommando | Funktion |
@@ -141,11 +164,14 @@ Log-Ausgaben: Taster kurz drücken wählt das Log aus, lang drücken schaltet es
 Gebaut wird mit [PlatformIO](https://platformio.org). Die UF2-Datei wird in den Ordner `firmware` kopiert:
 
     pio run -e Pico2x3-Tiny
+    pio run -e Pico2x3-Tiny-nocheck    # ohne Sprungprüfung
 
 Den Pico mit gedrückter BOOTSEL-Taste anschließen und die UF2-Datei auf das Laufwerk `RPI-RP2` kopieren. Die gespeicherte Konfiguration bleibt erhalten.
 
 ### Neu in 1.3
 
+- Servos: Schutz vor Signalen wie einer Heartbeat-LED (MLLServoConfigurator 1.4.0, Sprungprüfung). Servo Konfiguratoren müssen vor der Auswahl 0 senden, sonst die Variante `-nocheck` verwenden.
+- Die Status-LED zeigt, ob eine Servo-Auswahl angenommen oder ein Befehl abgewiesen wurde.
 - Die Soundkommandos werden in `loop1()` verarbeitet. Core 1 wird beim Schreiben in den Flash angehalten, vorher war ein Absturz möglich.
 - Soundkommandos gehen bei eingeschaltetem Log nicht mehr verloren.
 - Servos: Die gespeicherte höchste Geschwindigkeit gilt auch nach einem Neustart. Unbrauchbare Grenzwerte werden nicht mehr gespeichert. Nach einer abgebrochenen Bewegung wird ein Wert nicht mehr ignoriert.
